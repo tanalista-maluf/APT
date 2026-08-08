@@ -1212,7 +1212,7 @@ def public_media_carousel(token, index):
     post = db.get_post_by_media_token(token)
     if post is None:
         return jsonify({"error": "not found"}), 404
-    photos = json.loads(post["carousel_photos"]) if post["carousel_photos"] else []
+    photos = post.get("carousel_photos") or []
     if index < 0 or index >= len(photos):
         return jsonify({"error": "not found"}), 404
     filename = os.path.basename(photos[index])
