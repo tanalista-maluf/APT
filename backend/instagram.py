@@ -198,7 +198,7 @@ def publish_carousel(ig_user_id, access_token, image_urls, caption, alt_texts=No
 
     # 1. Cria um container filho por foto (is_carousel_item)
     child_ids = []
-    diagnostico_alt_text = []
+    enviados = []
     for i, url in enumerate(image_urls):
         params = {"image_url": url, "is_carousel_item": "true", "access_token": access_token}
         enviado = alt_texts[i][:1000] if alt_texts and i < len(alt_texts) and alt_texts[i] else None
@@ -209,22 +209,7 @@ def publish_carousel(ig_user_id, access_token, image_urls, caption, alt_texts=No
         if not child_id:
             raise InstagramError("O Instagram nao retornou o id de uma das fotos do carrossel.")
         child_ids.append(child_id)
-
-        # Confere de volta o que a Meta realmente gravou - o alt_text em
-        # fotos de carrossel tem historico de ser inconsistente na API deles,
-        # entao isso ajuda a diagnosticar sem precisar publicar/apagar de novo.
-        if enviado:
-            try:
-                confere = _get(
-                    f"{GRAPH_BASE}/{child_id}",
-                    {"fields": "alt_text", "access_token": access_token},
-                )
-                gravado = confere.get("alt_text", "")
-                diagnostico_alt_text.append({
-                    "foto": i, "enviado": enviado, "gravado": gravado, "bate": gravado == enviado,
-                })
-            except Exception as e:
-                diagnostico_alt_text.append({"foto": i, "enviado": enviado, "erro_ao_conferir": str(e)})
+        enviados.append(enviado)
 
     # 2. Aguarda cada filho terminar de processar
     for child_id in child_ids:
@@ -263,6 +248,26 @@ def publish_carousel(ig_user_id, access_token, image_urls, caption, alt_texts=No
     media_id = published.get("id")
     if not media_id:
         raise InstagramError("O Instagram nao confirmou a publicacao do carrossel.")
+
+    # Confere de volta o alt_text de cada foto AGORA que o carrossel foi
+    # publicado (antes de publicar, o campo nao e consultavel via GET nos
+    # containers filhos - só depois que viram midia de verdade).
+    diagnostico_alt_text = []
+    for i, child_id in enumerate(child_ids):
+        enviado = enviados[i]
+        if not enviado:
+            continue
+        try:
+            confere = _get(
+                f"{GRAPH_BASE}/{child_id}",
+                {"fields": "alt_text", "access_token": access_token},
+            )
+            gravado = confere.get("alt_text", "")
+            diagnostico_alt_text.append({
+                "foto": i, "enviado": enviado, "gravado": gravado, "bate": gravado == enviado,
+            })
+        except Exception as e:
+            diagnostico_alt_text.append({"foto": i, "enviado": enviado, "erro_ao_conferir": str(e)})
 
     return media_id, diagnostico_alt_text
 
