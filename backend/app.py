@@ -811,7 +811,8 @@ def publish_post(post):
         elif post.get("post_type") == "carousel":
             image_urls = _public_carousel_urls(post)
             caption = instagram.build_caption(post.get("caption", ""), post.get("hashtags", []))
-            media_id = instagram.publish_carousel(ig_user_id, access_token, image_urls, caption)
+            alt_texts = post.get("carousel_alt_texts") or []
+            media_id = instagram.publish_carousel(ig_user_id, access_token, image_urls, caption, alt_texts=alt_texts)
         else:
             image_url = _public_photo_url(post)
             caption = instagram.build_caption(post.get("caption", ""), post.get("hashtags", []))
@@ -1359,7 +1360,7 @@ def process_photo():
 # ============================================================
 
 def _persist_carousel_post(photo_paths, caption, hashtags=None, location="", schedule_date=None,
-                            ig_account_id=None, post_type="carousel"):
+                            ig_account_id=None, post_type="carousel", alt_texts=None):
     """Grava um post (feed ou carrossel) ja com os caminhos de foto prontos
     (relativos a DATA_FOLDER, ex: "data/photos/foo.jpg") - sem decodificar
     base64, porque as fotos ja estao em disco (usado tanto por create_post()
@@ -1394,6 +1395,7 @@ def _persist_carousel_post(photo_paths, caption, hashtags=None, location="", sch
         "posted_at": None,
         "post_type": post_type,
         "carousel_photos": carousel_photos,
+        "carousel_alt_texts": alt_texts if post_type == "carousel" and alt_texts else [],
     }
 
     db.add_post(post)
@@ -1419,6 +1421,7 @@ def create_post():
         data = request.json
         photo_base64 = data.get("photo")
         photos_base64 = data.get("photos")  # carrossel: lista de fotos
+        alt_texts = data.get("alt_texts")  # carrossel: 1 alt text por foto (acessibilidade), opcional
         caption = data.get("caption", "")
         hashtags = data.get("hashtags", [])
         location = data.get("location", "")
@@ -1474,6 +1477,7 @@ def create_post():
             "posted_at": None,
             "post_type": post_type,
             "carousel_photos": photo_paths if post_type == "carousel" else [],
+            "carousel_alt_texts": alt_texts if post_type == "carousel" and alt_texts else [],
         }
 
         db.add_post(post)

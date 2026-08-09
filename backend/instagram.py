@@ -179,8 +179,15 @@ def publish_story(ig_user_id, access_token, image_url, poll_seconds=25):
     return media_id
 
 
-def publish_carousel(ig_user_id, access_token, image_urls, caption, poll_seconds=25):
-    """Publica um carrossel (2 a 10 fotos) e devolve o id da midia publicada."""
+def publish_carousel(ig_user_id, access_token, image_urls, caption, alt_texts=None, poll_seconds=25):
+    """Publica um carrossel (2 a 10 fotos) e devolve o id da midia publicada.
+
+    `alt_texts`, se informado, deve ter o mesmo tamanho de `image_urls` -
+    cada item vira o texto alternativo (acessibilidade) daquela foto
+    especifica. So pode ser definido na CRIACAO do container - o Instagram
+    nao permite editar o alt text de fotos de um carrossel ja publicado
+    via API (so manualmente, foto a foto, dentro do proprio app).
+    """
     if not ig_user_id or not access_token:
         raise InstagramError("Conta do Instagram nao configurada.")
     if not image_urls or len(image_urls) < 2:
@@ -191,11 +198,11 @@ def publish_carousel(ig_user_id, access_token, image_urls, caption, poll_seconds
 
     # 1. Cria um container filho por foto (is_carousel_item)
     child_ids = []
-    for url in image_urls:
-        child = _post(
-            f"{GRAPH_BASE}/{ig_user_id}/media",
-            {"image_url": url, "is_carousel_item": "true", "access_token": access_token},
-        )
+    for i, url in enumerate(image_urls):
+        params = {"image_url": url, "is_carousel_item": "true", "access_token": access_token}
+        if alt_texts and i < len(alt_texts) and alt_texts[i]:
+            params["alt_text"] = alt_texts[i][:1000]  # limite da API
+        child = _post(f"{GRAPH_BASE}/{ig_user_id}/media", params)
         child_id = child.get("id")
         if not child_id:
             raise InstagramError("O Instagram nao retornou o id de uma das fotos do carrossel.")

@@ -806,6 +806,7 @@ def schedule_theme(batch_id):
 
         caption = items[0]["theme_summary"] or "\n\n".join(it["caption_text"] for it in items if it["caption_text"])
         photo_paths = [it["photo_path"] for it in items]
+        alt_texts = [it["caption_text"] for it in items]  # 1 por foto, na mesma ordem (capa inclusa)
 
         post_id = _ctx["persist_carousel_post"](
             photo_paths=photo_paths,
@@ -814,6 +815,7 @@ def schedule_theme(batch_id):
             location="",
             schedule_date=schedule_date,
             ig_account_id=ig_account_id,
+            alt_texts=alt_texts,
         )
 
         for it in items:

@@ -126,6 +126,7 @@ def _row_to_post(row):
         "ig_account_id": row["ig_account_id"] if "ig_account_id" in keys else None,
         "post_type": row["post_type"] if "post_type" in keys else "feed",
         "carousel_photos": json.loads(row["carousel_photos"]) if "carousel_photos" in keys and row["carousel_photos"] else [],
+        "carousel_alt_texts": json.loads(row["carousel_alt_texts"]) if "carousel_alt_texts" in keys and row["carousel_alt_texts"] else [],
     }
 
 
@@ -139,6 +140,7 @@ _POST_EXTRA_COLUMNS = {
     "ig_account_id": "INTEGER",
     "post_type": "TEXT NOT NULL DEFAULT 'feed'",
     "carousel_photos": "TEXT NOT NULL DEFAULT ''",
+    "carousel_alt_texts": "TEXT NOT NULL DEFAULT ''",
 }
 
 
@@ -273,8 +275,8 @@ def add_post(post):
         conn.execute(
             """INSERT INTO posts
                (id, photo_path, caption, hashtags, location, tagged_people,
-                schedule_date, status, created_at, posted_at, post_type, carousel_photos)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                schedule_date, status, created_at, posted_at, post_type, carousel_photos, carousel_alt_texts)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 post["id"],
                 post["photo_path"],
@@ -288,6 +290,7 @@ def add_post(post):
                 post.get("posted_at"),
                 post.get("post_type", "feed"),
                 json.dumps(post.get("carousel_photos", []), ensure_ascii=False),
+                json.dumps(post.get("carousel_alt_texts", []), ensure_ascii=False),
             ),
         )
 
@@ -308,6 +311,7 @@ def update_post(post_id, fields):
         "ig_account_id": lambda v: int(v) if v else None,
         "post_type": lambda v: v,
         "carousel_photos": lambda v: json.dumps(v, ensure_ascii=False),
+        "carousel_alt_texts": lambda v: json.dumps(v, ensure_ascii=False),
     }
 
     sets, values = [], []
