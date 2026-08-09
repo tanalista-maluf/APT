@@ -804,6 +804,7 @@ def publish_post(post):
     if not ig_user_id or not access_token:
         raise instagram.InstagramError("Conecte uma conta do Instagram nas Configurações.")
 
+    alt_text_diagnostico = None
     try:
         if post.get("post_type") == "story":
             image_url = _public_photo_url(post)
@@ -812,7 +813,9 @@ def publish_post(post):
             image_urls = _public_carousel_urls(post)
             caption = instagram.build_caption(post.get("caption", ""), post.get("hashtags", []))
             alt_texts = post.get("carousel_alt_texts") or []
-            media_id = instagram.publish_carousel(ig_user_id, access_token, image_urls, caption, alt_texts=alt_texts)
+            media_id, alt_text_diagnostico = instagram.publish_carousel(
+                ig_user_id, access_token, image_urls, caption, alt_texts=alt_texts
+            )
         else:
             image_url = _public_photo_url(post)
             caption = instagram.build_caption(post.get("caption", ""), post.get("hashtags", []))
@@ -831,7 +834,7 @@ def publish_post(post):
         "publish_error": "",
     })
     print(f"[instagram] post {post['id']} publicado (media {media_id})")
-    return media_id
+    return media_id, alt_text_diagnostico
 
 
 @app.route("/api/instagram/accounts", methods=["GET"])
@@ -1184,13 +1187,18 @@ def publish_now(post_id):
         post = db.get_post(post_id)
 
     try:
-        media_id = publish_post(post)
+        media_id, alt_text_diagnostico = publish_post(post)
     except instagram.InstagramError as e:
         return jsonify({"error": str(e)}), 502
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-    return jsonify({"success": True, "ig_media_id": media_id, "post": db.get_post(post_id)})
+    return jsonify({
+        "success": True,
+        "ig_media_id": media_id,
+        "post": db.get_post(post_id),
+        "alt_text_diagnostico": alt_text_diagnostico,
+    })
 
 
 # ============================================================
