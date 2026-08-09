@@ -240,6 +240,23 @@ def publish_carousel(ig_user_id, access_token, image_urls, caption, alt_texts=No
     if not creation_id:
         raise InstagramError("O Instagram nao retornou o id do container do carrossel.")
 
+    # 3b. Aguarda o CONTAINER DO CARROSSEL (o pai) ficar pronto - esperar so
+    # os filhos nao e suficiente, o pai tem seu proprio processamento depois
+    # de agrupar as fotos, e publicar antes disso da erro "midia nao esta
+    # pronta para ser publicada".
+    deadline = time.time() + poll_seconds
+    while time.time() < deadline:
+        status = _get(
+            f"{GRAPH_BASE}/{creation_id}",
+            {"fields": "status_code,status", "access_token": access_token},
+        )
+        code = status.get("status_code")
+        if code == "FINISHED":
+            break
+        if code == "ERROR":
+            raise InstagramError(f"O Instagram rejeitou o carrossel: {status.get('status', 'erro')}.")
+        time.sleep(2)
+
     # 4. Publica
     published = _post(
         f"{GRAPH_BASE}/{ig_user_id}/media_publish",
