@@ -266,25 +266,17 @@ def publish_carousel(ig_user_id, access_token, image_urls, caption, alt_texts=No
     if not media_id:
         raise InstagramError("O Instagram nao confirmou a publicacao do carrossel.")
 
-    # Confere de volta o alt_text de cada foto AGORA que o carrossel foi
-    # publicado (antes de publicar, o campo nao e consultavel via GET nos
-    # containers filhos - só depois que viram midia de verdade).
-    diagnostico_alt_text = []
-    for i, child_id in enumerate(child_ids):
-        enviado = enviados[i]
-        if not enviado:
-            continue
-        try:
-            confere = _get(
-                f"{GRAPH_BASE}/{child_id}",
-                {"fields": "alt_text", "access_token": access_token},
-            )
-            gravado = confere.get("alt_text", "")
-            diagnostico_alt_text.append({
-                "foto": i, "enviado": enviado, "gravado": gravado, "bate": gravado == enviado,
-            })
-        except Exception as e:
-            diagnostico_alt_text.append({"foto": i, "enviado": enviado, "erro_ao_conferir": str(e)})
+    # Nao da pra conferir o alt_text de volta via GET - testado com o
+    # container em criacao E depois de publicado, a API da Meta devolve
+    # "(#100) Tried accessing nonexisting field (alt_text)" nos dois casos
+    # pros filhos de carrossel. E um campo so-escrita nesse endpoint; a
+    # unica forma confiavel de conferir e manualmente, pelo proprio
+    # Instagram (editar post -> editar cada foto -> Editar Texto
+    # Alternativo mostra o valor gravado de verdade).
+    diagnostico_alt_text = [
+        {"foto": i, "enviado": t, "nota": "enviado na criacao - Meta nao permite conferir via API, so manualmente no app"}
+        for i, t in enumerate(enviados) if t
+    ]
 
     return media_id, diagnostico_alt_text
 
