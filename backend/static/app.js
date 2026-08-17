@@ -2132,6 +2132,7 @@ function updateAvatar() {
         img.alt = "@" + (defaultAcct.username || "");
         img.style.display = "";
         text.style.display = "none";
+        img.onerror = () => { img.style.display = "none"; text.style.display = ""; };
     } else {
         img.style.display = "none";
         text.style.display = "";
@@ -2147,9 +2148,11 @@ function renderAccountDropdown() {
         return;
     }
     dropdown.innerHTML = _igAccounts.map(a => {
+        const initials = (a.username || "?").substring(0, 2).toUpperCase();
         const avatar = a.profile_picture_url
-            ? `<img src="${a.profile_picture_url}" alt="@${a.username}">`
-            : `<span class="acct-initials">${(a.username || "?").substring(0, 2).toUpperCase()}</span>`;
+            ? `<img src="${a.profile_picture_url}" alt="@${a.username}" onerror="this.style.display='none';this.nextElementSibling.style.display=''">`
+            + `<span class="acct-initials" style="display:none">${initials}</span>`
+            : `<span class="acct-initials">${initials}</span>`;
         return `<button class="account-dropdown-item ${a.is_default ? 'active' : ''}" data-account-id="${a.id}">
             ${avatar}
             <span class="acct-name">@${a.username || a.ig_user_id}</span>
