@@ -96,7 +96,7 @@ def _load_secret_key():
 
 
 app = Flask(__name__, static_folder="static", static_url_path="")
-app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024  # 30MB por requisicao (fotos em base64 sao ~33% maiores que o arquivo original)
+app.config["MAX_CONTENT_LENGTH"] = 300 * 1024 * 1024  # 300MB por requisicao (videos em base64 sao ~33% maiores que o arquivo original)
 app.config["SECRET_KEY"] = _load_secret_key()
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.getenv("COOKIE_SECURE", "0") == "1"
@@ -181,6 +181,18 @@ def decode_base64_image(photo_base64):
     if "," in photo_base64:
         photo_base64 = photo_base64.split(",")[1]
     return base64.b64decode(photo_base64)
+
+
+def _video_extension(video_base64):
+    """Deduz a extensao do arquivo a partir do data URI (ex: data:video/quicktime;base64,...)."""
+    if video_base64.startswith("data:video/"):
+        try:
+            mime = video_base64.split(";")[0].split(":")[1]
+            ext = mime.split("/")[1]
+            return "mov" if ext == "quicktime" else (ext or "mp4")
+        except Exception:
+            return "mp4"
+    return "mp4"
 
 
 def convert_to_degrees(value):
@@ -805,10 +817,14 @@ def publish_post(post):
         raise instagram.InstagramError("Conecte uma conta do Instagram nas Configurações.")
 
     alt_text_diagnostico = None
+    is_video = post.get("media_kind") == "video"
     try:
         if post.get("post_type") == "story":
-            image_url = _public_photo_url(post)
-            media_id = instagram.publish_story(ig_user_id, access_token, image_url)
+            media_url = _public_photo_url(post)
+            if is_video:
+                media_id = instagram.publish_video_story(ig_user_id, access_token, media_url)
+            else:
+                media_id = instagram.publish_story(ig_user_id, access_token, media_url)
         elif post.get("post_type") == "carousel":
             image_urls = _public_carousel_urls(post)
             caption = instagram.build_caption(post.get("caption", ""), post.get("hashtags", []))
@@ -817,9 +833,12 @@ def publish_post(post):
                 ig_user_id, access_token, image_urls, caption, alt_texts=alt_texts
             )
         else:
-            image_url = _public_photo_url(post)
+            media_url = _public_photo_url(post)
             caption = instagram.build_caption(post.get("caption", ""), post.get("hashtags", []))
-            media_id = instagram.publish_photo(ig_user_id, access_token, image_url, caption)
+            if is_video:
+                media_id = instagram.publish_video(ig_user_id, access_token, media_url, caption)
+            else:
+                media_id = instagram.publish_photo(ig_user_id, access_token, media_url, caption)
     except instagram.InstagramError as e:
         db.update_post(post["id"], {
             "publish_error": str(e),
@@ -1429,6 +1448,7 @@ def create_post():
         data = request.json
         photo_base64 = data.get("photo")
         photos_base64 = data.get("photos")  # carrossel: lista de fotos
+        video_base64 = data.get("video")  # video: feed ou stories
         alt_texts = data.get("alt_texts")  # carrossel: 1 alt text por foto (acessibilidade), opcional
         caption = data.get("caption", "")
         hashtags = data.get("hashtags", [])
@@ -1437,10 +1457,14 @@ def create_post():
         schedule_date = data.get("schedule_date", datetime.now().isoformat())
         ig_account_id = data.get("ig_account_id")
         post_type = data.get("post_type", "feed")
+        media_kind = "video" if video_base64 else "photo"
 
         if post_type == "carousel":
             if not photos_base64 or len(photos_base64) < 2:
                 return jsonify({"error": "Carrossel precisa de pelo menos 2 fotos"}), 400
+        elif media_kind == "video":
+            if not video_base64:
+                return jsonify({"error": "Vídeo é obrigatório"}), 400
         elif not photo_base64:
             return jsonify({"error": "Foto e obrigatoria"}), 400
 
@@ -1456,6 +1480,13 @@ def create_post():
                     f.write(image_bytes)
                 carousel_photos.append(f"data/photos/{photo_filename}")
             photo_paths = carousel_photos
+        elif media_kind == "video":
+            video_bytes = decode_base64_image(video_base64)
+            video_filename = f"video_{post_id}.{_video_extension(video_base64)}"
+            video_path = os.path.join(PHOTOS_FOLDER, video_filename)
+            with open(video_path, "wb") as f:
+                f.write(video_bytes)
+            photo_paths = [f"data/photos/{video_filename}"]
         else:
             image_bytes = decode_base64_image(photo_base64)
             photo_filename = f"photo_{post_id}.jpg"
@@ -1486,6 +1517,7 @@ def create_post():
             "post_type": post_type,
             "carousel_photos": photo_paths if post_type == "carousel" else [],
             "carousel_alt_texts": alt_texts if post_type == "carousel" and alt_texts else [],
+            "media_kind": media_kind,
         }
 
         db.add_post(post)

@@ -1,0 +1,73 @@
+{
+  "expo": {
+    "name": "AutoPost Tabajara!",
+    "slug": "autopost-tabajara",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "autoposttabajara",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F4EFE6",
+    "ios": {
+      "bundleIdentifier": "app.autoposttabajara",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "app.autoposttabajara",
+      "adaptiveIcon": {
+        "backgroundColor": "#F4EFE6",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F4EFE6"
+        }
+      ],
+      "expo-font",
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O AutoPost Tabajara usa suas fotos para você escolher a foto ou o vídeo que vai virar post.",
+          "cameraPermission": "O AutoPost Tabajara usa a câmera para você fotografar ou filmar direto o que vai postar.",
+          "microphonePermission": "O AutoPost Tabajara usa o microfone para gravar áudio junto com o vídeo que você filmar."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "owner": "maluf",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "fbf1397a-6c76-4f54-a0e7-6fd21589850a"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/fbf1397a-6c76-4f54-a0e7-6fd21589850a"
+    }
+  }
+}

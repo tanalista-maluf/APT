@@ -179,6 +179,91 @@ def publish_story(ig_user_id, access_token, image_url, poll_seconds=25):
     return media_id
 
 
+def publish_video(ig_user_id, access_token, video_url, caption, poll_seconds=180):
+    """Publica um video no feed e devolve o id da midia publicada.
+
+    O processamento de video no Instagram demora bem mais que o de foto -
+    por isso o poll_seconds padrao e maior que o de publish_photo.
+    """
+    if not ig_user_id or not access_token:
+        raise InstagramError("Conta do Instagram nao configurada.")
+    if not video_url or not video_url.startswith("http"):
+        raise InstagramError(
+            "O video precisa estar num link publico (https). "
+            "Isso so funciona com o app publicado na internet."
+        )
+
+    container = _post(
+        f"{GRAPH_BASE}/{ig_user_id}/media",
+        {"video_url": video_url, "media_type": "VIDEO", "caption": caption or "", "access_token": access_token},
+    )
+    creation_id = container.get("id")
+    if not creation_id:
+        raise InstagramError("O Instagram nao retornou o id do container de video.")
+
+    deadline = time.time() + poll_seconds
+    while time.time() < deadline:
+        status = _get(
+            f"{GRAPH_BASE}/{creation_id}",
+            {"fields": "status_code,status", "access_token": access_token},
+        )
+        code = status.get("status_code")
+        if code == "FINISHED":
+            break
+        if code == "ERROR":
+            raise InstagramError(f"O Instagram rejeitou o video: {status.get('status', 'erro')}.")
+        time.sleep(3)
+
+    published = _post(
+        f"{GRAPH_BASE}/{ig_user_id}/media_publish",
+        {"creation_id": creation_id, "access_token": access_token},
+    )
+    media_id = published.get("id")
+    if not media_id:
+        raise InstagramError("O Instagram nao confirmou a publicacao do video.")
+
+    return media_id
+
+
+def publish_video_story(ig_user_id, access_token, video_url, poll_seconds=180):
+    """Publica um Story em video e devolve o id da midia publicada."""
+    if not ig_user_id or not access_token:
+        raise InstagramError("Conta do Instagram nao configurada.")
+    if not video_url or not video_url.startswith("http"):
+        raise InstagramError("O video precisa estar num link publico (https).")
+
+    container = _post(
+        f"{GRAPH_BASE}/{ig_user_id}/media",
+        {"video_url": video_url, "media_type": "STORIES", "access_token": access_token},
+    )
+    creation_id = container.get("id")
+    if not creation_id:
+        raise InstagramError("O Instagram nao retornou o id do container de story em video.")
+
+    deadline = time.time() + poll_seconds
+    while time.time() < deadline:
+        status = _get(
+            f"{GRAPH_BASE}/{creation_id}",
+            {"fields": "status_code,status", "access_token": access_token},
+        )
+        code = status.get("status_code")
+        if code == "FINISHED":
+            break
+        if code == "ERROR":
+            raise InstagramError(f"O Instagram rejeitou o story em video: {status.get('status', 'erro')}.")
+        time.sleep(3)
+
+    published = _post(
+        f"{GRAPH_BASE}/{ig_user_id}/media_publish",
+        {"creation_id": creation_id, "access_token": access_token},
+    )
+    media_id = published.get("id")
+    if not media_id:
+        raise InstagramError("O Instagram nao confirmou a publicacao do story em video.")
+
+    return media_id
+
+
 def publish_carousel(ig_user_id, access_token, image_urls, caption, alt_texts=None, poll_seconds=25):
     """Publica um carrossel (2 a 10 fotos) e devolve o id da midia publicada.
 

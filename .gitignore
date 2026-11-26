@@ -8,6 +8,7 @@ backend/data/
 # Python
 __pycache__/
 *.pyc
+backend/.venv/
 
 # macOS
 .DS_Store
