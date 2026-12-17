@@ -2630,7 +2630,8 @@ async function handleStoryFiles(fileList) {
     storyItems = [];
     for (const file of files) {
         const base64 = await fileToBase64(file);
-        storyItems.push({ base64, text: "", location: "", crop: { panX: 0, panY: 0, zoom: 100, rotation: 0 }, filterKey: "none", filterIntensity: 80 });
+        const kind = file.type.startsWith("video/") ? "video" : "photo";
+        storyItems.push({ kind, base64, text: "", location: "", crop: { panX: 0, panY: 0, zoom: 100, rotation: 0 }, filterKey: "none", filterIntensity: 80 });
     }
 
     const now = new Date();
@@ -2647,8 +2648,31 @@ async function handleStoryFiles(fileList) {
 
 function loadStoryEditorForCurrent() {
     const item = storyItems[currentStoryIndex];
-    document.getElementById("storyTextOverlay").value = item.text || "";
     document.getElementById("storyLocation").value = item.location || "";
+
+    const video = document.getElementById("storyEditVideo");
+    const img = document.getElementById("storyEditImage");
+    const canvas = document.getElementById("storyFilterCanvas");
+
+    if (item.kind === "video") {
+        video.pause();
+        video.src = item.base64;
+        video.style.display = "";
+        img.style.display = "none";
+        canvas.style.display = "none";
+        document.getElementById("storyImageOnlyControls").style.display = "none";
+        document.getElementById("storyTextOverlayRow").style.display = "none";
+        document.getElementById("storyVideoHint").style.display = "";
+        return;
+    }
+
+    video.pause();
+    video.src = "";
+    video.style.display = "none";
+    document.getElementById("storyImageOnlyControls").style.display = "";
+    document.getElementById("storyTextOverlayRow").style.display = "";
+    document.getElementById("storyVideoHint").style.display = "none";
+    document.getElementById("storyTextOverlay").value = item.text || "";
 
     const crop = _storyCrop();
     document.getElementById("storyZoom").value = crop.zoom;
@@ -2658,12 +2682,11 @@ function loadStoryEditorForCurrent() {
     document.getElementById("storyFilterIntensityValue").textContent = (item.filterIntensity || 80) + "%";
     document.getElementById("storyFilterIntensityRow").style.display = (item.filterKey && item.filterKey !== "none") ? "" : "none";
 
-    const img = document.getElementById("storyEditImage");
     _storyOrigImg = new Image();
     _storyOrigImg.onload = () => {
         img.src = _storyOrigImg.src;
         img.style.display = "";
-        document.getElementById("storyFilterCanvas").style.display = "none";
+        canvas.style.display = "none";
         requestAnimationFrame(() => {
             applyStoryFilter();
             updateStoryCropTransform();
@@ -2678,7 +2701,10 @@ function renderStoryThumbnails() {
     storyItems.forEach((item, i) => {
         const thumb = document.createElement("div");
         thumb.className = "story-thumb" + (i === currentStoryIndex ? " active" : "");
-        thumb.innerHTML = `<img src="${item.base64}"><span class="story-thumb-num">${i + 1}</span>`;
+        const mediaHtml = item.kind === "video"
+            ? `<video src="${item.base64}" muted preload="metadata"></video><span class="story-thumb-video-badge">🎬</span>`
+            : `<img src="${item.base64}">`;
+        thumb.innerHTML = `${mediaHtml}<span class="story-thumb-num">${i + 1}</span>`;
         thumb.addEventListener("click", () => {
             saveCurrentStoryFields();
             currentStoryIndex = i;
@@ -2845,7 +2871,8 @@ async function submitAllStories() {
     for (let i = 0; i < storyItems.length; i++) {
         btn.textContent = `Agendando ${i + 1}/${total}...`;
 
-        const finalBase64 = await renderStoryFinalCanvas(storyItems[i]);
+        const isVideo = storyItems[i].kind === "video";
+        const finalBase64 = isVideo ? null : await renderStoryFinalCanvas(storyItems[i]);
         const storyDate = new Date(scheduleDate);
         storyDate.setMinutes(storyDate.getMinutes() + i * 5);
 
@@ -2854,7 +2881,8 @@ async function submitAllStories() {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    photo: finalBase64,
+                    photo: isVideo ? undefined : finalBase64,
+                    video: isVideo ? storyItems[i].base64 : undefined,
                     caption: "",
                     hashtags: [],
                     location: storyItems[i].location.trim(),

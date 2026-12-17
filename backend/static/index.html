@@ -114,11 +114,11 @@
 
                 <div class="card dropzone-card dropzone-card-story" id="storyDropzoneCard">
                     <span class="dropzone-ribbon ribbon-story">STORY</span>
-                    <input type="file" id="storyPhotoInput" accept="image/*" multiple hidden>
+                    <input type="file" id="storyPhotoInput" accept="image/*,video/*" multiple hidden>
                     <div class="dropzone-inner" id="storyDropzoneInner">
                         <span class="dropzone-icon">📱</span>
-                        <p class="dropzone-text">Story — arraste uma imagem</p>
-                        <p class="dropzone-hint">Será publicada em formato 9:16 (vertical)</p>
+                        <p class="dropzone-text">Story — arraste uma imagem ou vídeo</p>
+                        <p class="dropzone-hint">Pode escolher várias de uma vez — cada uma vira um Story</p>
                     </div>
                 </div>
 
@@ -744,10 +744,14 @@
                 <div class="story-crop-viewport" id="storyCropViewport">
                     <img id="storyEditImage" draggable="false">
                     <canvas id="storyFilterCanvas" style="display:none;position:absolute;"></canvas>
+                    <video id="storyEditVideo" style="display:none" controls playsinline muted></video>
                 </div>
             </div>
+            <p class="dropzone-hint" id="storyVideoHint" style="display:none;text-align:center">
+                Vídeo — publicado como está, sem corte/filtro/texto
+            </p>
 
-            <div class="story-edit-controls">
+            <div class="story-edit-controls" id="storyImageOnlyControls">
                 <div class="story-edit-row">
                     <button class="btn btn-secondary btn-sm" id="storyRotateLeftBtn" title="Girar esquerda">↺</button>
                     <button class="btn btn-secondary btn-sm" id="storyRotateRightBtn" title="Girar direita">↻</button>
@@ -770,8 +774,10 @@
             </div>
 
             <div class="story-controls">
-                <label class="story-control-label">Texto sobre a imagem</label>
-                <input type="text" id="storyTextOverlay" class="input" placeholder="Texto opcional...">
+                <div id="storyTextOverlayRow">
+                    <label class="story-control-label">Texto sobre a imagem</label>
+                    <input type="text" id="storyTextOverlay" class="input" placeholder="Texto opcional...">
+                </div>
                 <label class="story-control-label">Localização</label>
                 <input type="text" id="storyLocation" class="input" placeholder="Ex: Paris, França">
                 <label class="story-control-label">Agendar para</label>
