@@ -94,10 +94,14 @@ export const api = {
 
   logout: () => request<{ success: true }>("/api/logout", { method: "POST" }),
 
-  processPhoto: (photoBase64: string) =>
+  processPhoto: (photoBase64: string, gps?: { latitude: number; longitude: number } | null) =>
     request<{ success: true; normalized_photo: string; exif: Exif }>("/api/process-photo", {
       method: "POST",
-      body: JSON.stringify({ photo: photoBase64 }),
+      body: JSON.stringify({
+        photo: photoBase64,
+        latitude: gps?.latitude,
+        longitude: gps?.longitude,
+      }),
     }),
 
   analyzeImage: (photoBase64: string, location?: string, date?: string) =>

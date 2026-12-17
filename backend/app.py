@@ -1333,6 +1333,8 @@ def process_photo():
     try:
         data = request.json
         photo_base64 = data.get("photo")
+        client_latitude = data.get("latitude")
+        client_longitude = data.get("longitude")
 
         if not photo_base64:
             return jsonify({"error": "Foto e obrigatoria"}), 400
@@ -1341,6 +1343,14 @@ def process_photo():
 
         # 1. Extrai EXIF do arquivo ORIGINAL (antes de qualquer conversao)
         exif_data = extract_exif_data(original_bytes)
+
+        # 1.1 O app mobile reencoda a foto ao aplicar "quality" no picker, o
+        # que apaga o EXIF (inclusive GPS) dos bytes que chegam aqui. Quando
+        # o cliente manda o GPS separado (lido do asset original antes da
+        # reencodagem), ele prevalece sobre o que sobrou no arquivo.
+        if client_latitude is not None and client_longitude is not None:
+            exif_data["latitude"] = client_latitude
+            exif_data["longitude"] = client_longitude
 
         # 2. Geolocalizacao reversa se tiver GPS
         if exif_data["latitude"] is not None and exif_data["longitude"] is not None:

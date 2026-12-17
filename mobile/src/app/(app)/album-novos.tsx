@@ -119,7 +119,7 @@ export default function AlbumNovos() {
       } else {
         const base64 = await FileSystem.readAsStringAsync(localUri, { encoding: "base64" });
         const dataUri = `data:image/jpeg;base64,${base64}`;
-        const processed = await api.processPhoto(dataUri);
+        const processed = await api.processPhoto(dataUri, info.location ?? null);
         updateItem(index, {
           photoBase64: processed.normalized_photo,
           previewUri: processed.normalized_photo,

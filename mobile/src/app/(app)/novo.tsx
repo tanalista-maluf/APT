@@ -22,6 +22,7 @@ import StoryPhotoEditor from "@/components/StoryPhotoEditor";
 import Field from "@/components/Field";
 import ScheduleField from "@/components/ScheduleField";
 import { parseTaggedAccounts } from "@/lib/text";
+import { extractGpsFromExif } from "@/lib/gps";
 
 type PostType = "feed" | "story";
 type MediaKind = "photo" | "video";
@@ -152,12 +153,14 @@ export default function NovoPost() {
             mediaTypes: ["images", "videos"],
             base64: true,
             quality: 0.9,
+            exif: true,
             videoMaxDuration: 90,
           })
         : await ImagePicker.launchCameraAsync({
             mediaTypes: ["images", "videos"],
             base64: true,
             quality: 0.9,
+            exif: true,
             videoMaxDuration: 90,
           });
 
@@ -184,9 +187,10 @@ export default function NovoPost() {
 
     if (!asset.base64) return;
     const dataUri = `data:image/jpeg;base64,${asset.base64}`;
+    const gps = extractGpsFromExif(asset.exif);
     setProcessing("photo");
     try {
-      const processed = await api.processPhoto(dataUri);
+      const processed = await api.processPhoto(dataUri, gps);
       setMediaKind("photo");
       setPhotoBase64(processed.normalized_photo);
       setPreviewUri(processed.normalized_photo);
