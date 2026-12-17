@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import * as WebBrowser from "expo-web-browser";
 import { api, ApiError, type IgAccount } from "@/lib/api";
 import { useAccounts } from "@/lib/accounts";
 import { colors } from "@/lib/theme";
@@ -22,6 +23,21 @@ export default function Contas() {
   const [igUserId, setIgUserId] = useState("");
   const [accessToken, setAccessToken] = useState("");
   const [connecting, setConnecting] = useState(false);
+  const [connectingOAuth, setConnectingOAuth] = useState(false);
+
+  async function handleConnectOAuth() {
+    setConnectingOAuth(true);
+    try {
+      const { url } = await api.connectAccountUrl();
+      await WebBrowser.openBrowserAsync(url);
+      // ao voltar do navegador, a conta ja foi salva no servidor (se autorizada)
+      await refresh();
+    } catch (e) {
+      Alert.alert("Erro ao conectar", e instanceof ApiError ? e.message : String(e));
+    } finally {
+      setConnectingOAuth(false);
+    }
+  }
 
   async function handleConnect() {
     if (!igUserId.trim() || !accessToken.trim()) return;
@@ -107,13 +123,29 @@ export default function Contas() {
       }}
       ListFooterComponent={
         <View style={styles.footer}>
+          <TouchableOpacity
+            style={[styles.connectButton, connectingOAuth && styles.connectButtonDisabled]}
+            onPress={handleConnectOAuth}
+            disabled={connectingOAuth}
+          >
+            {connectingOAuth ? (
+              <ActivityIndicator color={colors.white} />
+            ) : (
+              <Text style={styles.connectButtonText}>+ Conectar com Instagram</Text>
+            )}
+          </TouchableOpacity>
+          <Text style={styles.longPressHint}>
+            Abre o login oficial da Meta. Depois de autorizar, feche a aba e puxe a lista pra
+            baixo pra atualizar.
+          </Text>
+
           {!showForm ? (
-            <TouchableOpacity style={styles.connectButton} onPress={() => setShowForm(true)}>
-              <Text style={styles.connectButtonText}>+ Conectar conta do Instagram</Text>
+            <TouchableOpacity onPress={() => setShowForm(true)}>
+              <Text style={styles.advancedLink}>Conectar colando o token manualmente</Text>
             </TouchableOpacity>
           ) : (
             <View style={styles.form}>
-              <Text style={styles.formTitle}>Conectar conta</Text>
+              <Text style={styles.formTitle}>Conectar com token manual</Text>
               <Text style={styles.formHint}>
                 Gere o token em developers.facebook.com → Graph API Explorer, com as permissões
                 instagram_basic, instagram_content_publish, pages_show_list e business_management.
@@ -232,4 +264,10 @@ const styles = StyleSheet.create({
   formCancelText: { color: colors.grayText, fontSize: 14, fontWeight: "600" },
   formSubmit: { flex: 2 },
   longPressHint: { textAlign: "center", color: colors.grayText, fontSize: 11 },
+  advancedLink: {
+    textAlign: "center",
+    color: colors.grayText,
+    fontSize: 12,
+    textDecorationLine: "underline",
+  },
 });

@@ -47,6 +47,15 @@
           "cameraPermission": "O AutoPost Tabajara usa a câmera para você fotografar ou filmar direto o que vai postar.",
           "microphonePermission": "O AutoPost Tabajara usa o microfone para gravar áudio junto com o vídeo que você filmar."
         }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "O AutoPost Tabajara verifica o álbum \"AutoPost Tabajara\" pra detectar fotos e vídeos novos prontos pra postar.",
+          "savePhotosPermission": "O AutoPost Tabajara precisa criar o álbum \"AutoPost Tabajara\" na sua galeria.",
+          "isAccessMediaLocationEnabled": true
+        }
       ]
     ],
     "experiments": {

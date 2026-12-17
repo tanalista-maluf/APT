@@ -112,13 +112,21 @@ export const api = {
       body: JSON.stringify({ caption, location }),
     }),
 
+  rewriteCaption: (input: { caption?: string; mood: string; location?: string; content_type?: string }) =>
+    request<{ success: true; caption: string }>("/api/rewrite-caption", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
   createPost: (input: {
     photo?: string;
     photos?: string[];
     video?: string;
+    alt_texts?: string[];
     caption: string;
     hashtags: string[];
     location: string;
+    tagged_people?: string[];
     schedule_date?: string;
     post_type?: "feed" | "story" | "carousel";
     ig_account_id?: string;
@@ -173,4 +181,133 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ account_id: id }),
     }),
+
+  checkTokenHealth: () =>
+    request<{
+      accounts: { id: string; username: string; ok: boolean; error: string | null }[];
+      failed_posts_count: number;
+      has_permission_errors: boolean;
+    }>("/api/instagram/check-token"),
+
+  appInfo: () =>
+    request<{
+      claude_model: string;
+      ai_configured: boolean;
+      heic_support: boolean;
+      auth_enabled: boolean;
+      public_base_url_set: boolean;
+      club_url: string;
+    }>("/api/app-info"),
+
+  deleteAllData: () => request<{ success: true }>("/api/delete-all-data", { method: "POST" }),
+
+  presetExpeditions: () =>
+    request<{ expeditions: { name: string; roteiro_text: string }[] }>(
+      "/api/content-batches/preset-expeditions",
+    ),
+
+  createContentBatch: (input: {
+    name?: string;
+    expeditions: { name: string; roteiro_text: string }[];
+    themes?: { name: string; photo_count: number }[];
+  }) =>
+    request<{ success: true; batch_id: string; total_items: number }>("/api/content-batches", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  generateBatchText: (batchId: string) =>
+    request<{ success: true; status: string }>(`/api/content-batches/${batchId}/generate-text`, {
+      method: "POST",
+    }),
+
+  startBatchPhotoDownload: (batchId: string) =>
+    request<{ success: true; status: string }>(
+      `/api/content-batches/${batchId}/start-photo-download`,
+      { method: "POST" },
+    ),
+
+  cancelContentBatch: (batchId: string) =>
+    request<{ success: true; status: string }>(`/api/content-batches/${batchId}/cancel`, {
+      method: "POST",
+    }),
+
+  listContentBatches: () =>
+    request<{ batches: ContentBatch[] }>("/api/content-batches"),
+
+  getContentBatchProgress: (batchId: string) =>
+    request<{
+      batch: ContentBatch;
+      totals: BatchTotals;
+      themes: BatchTheme[];
+      estimated_hours_remaining: number;
+    }>(`/api/content-batches/${batchId}/progress`),
+
+  deleteContentBatch: (batchId: string) =>
+    request<{ success: true }>(`/api/content-batches/${batchId}`, { method: "DELETE" }),
+
+  retryContentItem: (batchId: string, itemId: string) =>
+    request<{ success: true; item: ContentItem }>(
+      `/api/content-batches/${batchId}/items/${itemId}/retry`,
+      { method: "POST" },
+    ),
+
+  scheduleContentTheme: (
+    batchId: string,
+    input: { expedition_id: string; theme_id: string; schedule_date?: string; ig_account_id?: string },
+  ) =>
+    request<{ success: true; post_id: string }>(`/api/content-batches/${batchId}/schedule-theme`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+};
+
+export type ContentBatch = {
+  id: string;
+  name: string;
+  expeditions: { id: string; name: string; roteiro_text: string }[];
+  themes: { id: string; name: string; photo_count: number }[];
+  status: string;
+  created_at: string;
+  updated_at: string;
+  totals?: BatchTotals;
+};
+
+export type BatchTotals = {
+  total: number;
+  text_done: number;
+  text_pending: number;
+  text_error: number;
+  photo_done: number;
+  photo_pending: number;
+  photo_error: number;
+};
+
+export type ContentItem = {
+  id: string;
+  batch_id: string;
+  expedition_id: string;
+  expedition_name: string;
+  theme_id: string;
+  theme_name: string;
+  item_order: number;
+  caption_text: string;
+  search_keyword: string;
+  theme_summary: string;
+  text_status: "pending" | "done" | "error";
+  text_error: string;
+  photo_status: "pending" | "done" | "error";
+  photo_error: string;
+  photo_path: string;
+  scheduled_post_id: string | null;
+};
+
+export type BatchTheme = {
+  expedition_id: string;
+  expedition_name: string;
+  theme_id: string;
+  theme_name: string;
+  ready: boolean;
+  scheduled: boolean;
+  items: ContentItem[];
 };

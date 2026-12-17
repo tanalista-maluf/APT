@@ -4,9 +4,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/lib/ctx";
 import { AccountsProvider } from "@/lib/accounts";
 import { colors } from "@/lib/theme";
+import { useAlbumWatcher } from "@/lib/useAlbumWatcher";
 
 export default function AppLayout() {
   const { loading, authRequired, authenticated } = useAuth();
+  useAlbumWatcher(!loading && (!authRequired || authenticated));
 
   if (loading) {
     return (
@@ -50,12 +52,52 @@ export default function AppLayout() {
           }}
         />
         <Tabs.Screen
+          name="conteudo"
+          options={{
+            title: "Conteúdo",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="layers" color={color as string} size={size} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="conteudo/nova"
+          options={{ href: null, title: "Nova leva" }}
+        />
+        <Tabs.Screen
+          name="conteudo/[id]"
+          options={{ href: null, title: "Detalhe da leva" }}
+        />
+        <Tabs.Screen
           name="contas"
           options={{
             title: "Contas",
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="person-circle" color={color as string} size={size} />
             ),
+          }}
+        />
+        <Tabs.Screen
+          name="config"
+          options={{
+            title: "Config",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="settings" color={color as string} size={size} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="editar/[id]"
+          options={{
+            href: null,
+            title: "Editar post",
+          }}
+        />
+        <Tabs.Screen
+          name="album-novos"
+          options={{
+            href: null,
+            title: "Novidades do álbum",
           }}
         />
       </Tabs>

@@ -1,11 +1,12 @@
-import { useCallback, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   Image,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -15,6 +16,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { api, ApiError, type Post } from "@/lib/api";
 import { useAccounts } from "@/lib/accounts";
 import { colors } from "@/lib/theme";
+import CalendarView from "@/components/CalendarView";
+import DashboardView from "@/components/DashboardView";
+
+type ViewMode = "pending" | "posted" | "calendar" | "dashboard";
 
 export default function Fila() {
   const { accounts } = useAccounts();
@@ -22,6 +27,12 @@ export default function Fila() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [view, setView] = useState<ViewMode>("pending");
+
+  const filtered = useMemo(
+    () => posts.filter((p) => p.status === view),
+    [posts, view],
+  );
 
   const load = useCallback(async () => {
     try {
@@ -87,14 +98,55 @@ export default function Fila() {
     );
   }
 
+  const switcher = (
+    <View style={styles.filterRow}>
+      {(
+        [
+          ["pending", "Pendentes"],
+          ["posted", "Postados"],
+          ["calendar", "Calendário"],
+          ["dashboard", "Dashboard"],
+        ] as [ViewMode, string][]
+      ).map(([key, label]) => (
+        <TouchableOpacity
+          key={key}
+          style={[styles.filterChip, view === key && styles.filterChipActive]}
+          onPress={() => setView(key)}
+        >
+          <Text style={[styles.filterChipText, view === key && styles.filterChipTextActive]}>
+            {label}
+          </Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+
+  if (view === "calendar" || view === "dashboard") {
+    return (
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.list}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
+      >
+        {switcher}
+        {view === "calendar" ? <CalendarView posts={posts} /> : <DashboardView posts={posts} />}
+      </ScrollView>
+    );
+  }
+
   return (
     <FlatList
       style={styles.container}
-      contentContainerStyle={posts.length === 0 ? styles.emptyContainer : styles.list}
-      data={posts}
+      contentContainerStyle={filtered.length === 0 ? styles.emptyContainer : styles.list}
+      data={filtered}
       keyExtractor={(item) => item.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-      ListEmptyComponent={<Text style={styles.empty}>Nenhum post na fila ainda.</Text>}
+      ListHeaderComponent={switcher}
+      ListEmptyComponent={
+        <Text style={styles.empty}>
+          {view === "pending" ? "Nenhum post pendente." : "Nenhum post postado ainda."}
+        </Text>
+      }
       renderItem={({ item }) => {
         const busy = busyId === item.id;
         const username = usernameFor(item);
@@ -136,6 +188,13 @@ export default function Fila() {
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.actionButtonSecondary}
+                    onPress={() => router.push({ pathname: "/editar/[id]", params: { id: item.id } })}
+                    disabled={busy}
+                  >
+                    <Text style={styles.actionButtonSecondaryText}>Editar</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.actionButtonSecondary}
                     onPress={() => handleDelete(item)}
                     disabled={busy}
                   >
@@ -166,6 +225,18 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.cream },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.cream },
   list: { padding: 16, gap: 12 },
+  filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
+  filterChip: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.grayBorder,
+  },
+  filterChipActive: { backgroundColor: colors.red, borderColor: colors.red },
+  filterChipText: { color: colors.ink, fontSize: 13, fontWeight: "600" },
+  filterChipTextActive: { color: colors.white },
   emptyContainer: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
   empty: { color: colors.grayText, fontSize: 14 },
   card: {
