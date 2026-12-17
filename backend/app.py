@@ -859,7 +859,7 @@ def publish_post(post):
 @app.route("/api/instagram/accounts", methods=["GET"])
 def instagram_accounts():
     accounts = db.list_ig_accounts()
-    safe = [{"id": a["id"], "ig_user_id": a["ig_user_id"], "username": a["username"],
+    safe = [{"id": str(a["id"]), "ig_user_id": a["ig_user_id"], "username": a["username"],
              "is_default": a["is_default"], "profile_picture_url": a.get("profile_picture_url", "")} for a in accounts]
     return jsonify({
         "accounts": safe,
@@ -878,7 +878,7 @@ def instagram_status():
         "ig_user_id": default["ig_user_id"] if default else "",
         "public_base_url_set": bool(PUBLIC_BASE_URL),
         "meta_app_configured": bool(META_APP_ID and META_APP_SECRET),
-        "accounts": [{"id": a["id"], "ig_user_id": a["ig_user_id"], "username": a["username"],
+        "accounts": [{"id": str(a["id"]), "ig_user_id": a["ig_user_id"], "username": a["username"],
                        "is_default": a["is_default"], "profile_picture_url": a.get("profile_picture_url", "")} for a in accounts],
     })
 
@@ -895,7 +895,7 @@ def instagram_check_token():
         token = acct.get("access_token", "")
         ig_user_id = acct.get("ig_user_id", "")
         entry = {
-            "id": acct["id"],
+            "id": str(acct["id"]),
             "username": acct.get("username", ""),
             "ok": False,
             "error": None,
@@ -956,7 +956,7 @@ def instagram_connect():
     )
 
     return jsonify({"success": True, "username": info.get("username", ""), "account": {
-        "id": acct["id"], "ig_user_id": acct["ig_user_id"], "username": acct["username"],
+        "id": str(acct["id"]), "ig_user_id": acct["ig_user_id"], "username": acct["username"],
         "is_default": acct["is_default"], "profile_picture_url": acct.get("profile_picture_url", "")
     }})
 
